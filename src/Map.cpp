@@ -157,55 +157,50 @@ bool Map::Load(std::string path, std::string fileName)
 		}
 
 		// L07: TODO 3: Load every <layer>
-		for (pugi::xml_node tilesetNode = mapNode.child("tileset"); tilesetNode; tilesetNode = tilesetNode.next_sibling("tileset"))
+		for (pugi::xml_node layerNode = mapNode.child("layer"); layerNode; layerNode = layerNode.next_sibling("layer"))
 		{
-			TileSet tileSet;
-			tileSet.firstGid = tilesetNode.attribute("firstgid").as_int();
+			// L07: TODO 4: Read one layer's attributes and its tile data
+			MapLayer layer;
+			layer.id = layerNode.attribute("id").as_int();
+			layer.name = layerNode.attribute("name").as_string();
+			layer.width = layerNode.attribute("width").as_int();
+			layer.height = layerNode.attribute("height").as_int();
 
-			// Si es un tileset externo (.tsx), abrimos ese archivo para leer sus datos e imagen
-			pugi::xml_document tsxDoc;
-			pugi::xml_node tsxNode = tilesetNode;
-			std::string baseDir = mapPath;
+			// L09: TODO 6: Call Load Layer Properties
+			LoadLayerProperties(layerNode, layer.properties);
 
-			const char* sourceAttr = tilesetNode.attribute("source").as_string();
-			if (sourceAttr[0] != '\0')
+			pugi::xml_node dataNode = layerNode.child("data");
+			for (pugi::xml_node tileNode = dataNode.child("tile"); tileNode; tileNode = tileNode.next_sibling("tile"))
 			{
-				std::string tsxPath = mapPath + sourceAttr;
-				pugi::xml_parse_result tsxRes = tsxDoc.load_file(tsxPath.c_str());
-				if (!tsxRes)
-				{
-					LOG("Could not load external tileset %s: %s", tsxPath.c_str(), tsxRes.description());
-					ret = false;
-					continue;
-				}
-				tsxNode = tsxDoc.child("tileset");
-
-				// Por si el .tsx está en una subcarpeta relativa a mapPath
-				std::string srcStr(sourceAttr);
-				size_t slash = srcStr.find_last_of("/\\");
-				if (slash != std::string::npos) {
-					baseDir = mapPath + srcStr.substr(0, slash + 1);
-				}
+				int gid = tileNode.attribute("gid").as_int();
+				layer.tiles.push_back(gid);
 			}
+			mapData.layers.push_back(layer);
+		}
 
-			tileSet.name = tsxNode.attribute("name").as_string();
-			tileSet.tileWidth = tsxNode.attribute("tilewidth").as_int();
-			tileSet.tileHeight = tsxNode.attribute("tileheight").as_int();
-			tileSet.spacing = tsxNode.attribute("spacing").as_int();
-			tileSet.margin = tsxNode.attribute("margin").as_int();
-			tileSet.tileCount = tsxNode.attribute("tilecount").as_int();
-			tileSet.columns = tsxNode.attribute("columns").as_int();
+		// L15: Load every <objectgroup>. We only parse and store the objects here:
+		// the Map does not create entities, the Scene decides what to do with them
+		for (pugi::xml_node groupNode = mapNode.child("objectgroup"); groupNode; groupNode = groupNode.next_sibling("objectgroup"))
+		{
+			ObjectGroup group;
+			group.id = groupNode.attribute("id").as_int();
+			group.name = groupNode.attribute("name").as_string();
 
-			std::string imgName = tsxNode.child("image").attribute("source").as_string();
-			std::string fullImgPath = baseDir + imgName;
-			tileSet.texture = Engine::GetInstance().textures->Load(fullImgPath.c_str());
+			for (pugi::xml_node objectNode = groupNode.child("object"); objectNode; objectNode = objectNode.next_sibling("object"))
+			{
+				MapObject object;
+				object.id = objectNode.attribute("id").as_int();
+				object.name = objectNode.attribute("name").as_string();
+				object.x = objectNode.attribute("x").as_float();
+				object.y = objectNode.attribute("y").as_float();
 
-			if (tileSet.texture == NULL) {
-				LOG("Could not load tileset image %s", fullImgPath.c_str());
-				ret = false;
+				// Tiled 1.9+ writes "class"; older versions wrote "type"
+				object.className = objectNode.attribute("class").as_string();
+				if (object.className.empty()) object.className = objectNode.attribute("type").as_string();
+
+				group.objects.push_back(object);
 			}
-
-			mapData.tilesets.push_back(tileSet);
+			mapData.objectGroups.push_back(group);
 		}
 
 		// L09: TODO 8: Create colliders from map metadata

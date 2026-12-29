@@ -355,7 +355,7 @@ void Scene::LoadLevel1() {
 	Engine::GetInstance().audio->PlayMusic("Assets/Audio/Music/level-iv-339695.wav", 2.0f, true);
 
 	// L06: TODO 7: Load the map through the map module
-	Engine::GetInstance().map->Load("Assets/Maps/", "mapa1hk.tmx");
+	Engine::GetInstance().map->Load("Assets/Maps/", "level1hellokitty");
 
 	// L15: TODO 2: Remove calls to instantiate entity and call CreateEntitiesFromMap()
 	CreateEntitiesFromMap();
